@@ -95,7 +95,7 @@
       });
       pdfs.forEach(function (it) {
         var f = fileOf(it.name);
-        if (used[f]) return;
+        if (used[f] || /^book-\d+\.pdf$/i.test(f)) return;
         out.push({ id: stem(f), title: stem(f).replace(/[-_]+/g, " ").trim(), pdf: REPO.folder + "/" + f, cover: AUTO[n++ % AUTO.length] });
       });
       return { author: author, books: out };

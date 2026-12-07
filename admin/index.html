@@ -230,22 +230,42 @@
   function b64utf8(str) { var bytes = new TextEncoder().encode(str), bin = ""; for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]); return btoa(bin); }
   function utf8b64(b64) { var bin = atob(b64.replace(/\s/g, "")), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new TextDecoder().decode(u); }
 
+  /* حفظ موثوق: كل تغيير ينحفظ في commit واحد (الملف والبيانات مع بعض)،
+     ولو أحد عدل بنفس اللحظة يعيد المحاولة على آخر نسخة */
+  function gitCommit(build, msg) {
+    function attempt(n) {
+      var headSha;
+      return gh(base + "/git/ref/heads/" + R.branch).then(function (ref) {
+        headSha = ref.object.sha;
+        return Promise.all([
+          gh(base + "/git/commits/" + headSha),
+          gh(base + "/contents/" + encPath(R.data) + "?ref=" + headSha, { allow404: true })
+        ]);
+      }).then(function (r) {
+        var data = r[1] ? JSON.parse(utf8b64(r[1].content)) : { author: {}, books: [] };
+        var extra = build(data) || [];
+        return gh(base + "/git/blobs", { method: "POST", body: { content: b64utf8(JSON.stringify(data, null, 2) + "\n"), encoding: "base64" } })
+          .then(function (blob) {
+            var tree = [{ path: R.data, mode: "100644", type: "blob", sha: blob.sha }].concat(extra);
+            return gh(base + "/git/trees", { method: "POST", body: { base_tree: r[0].tree.sha, tree: tree } });
+          })
+          .then(function (t) { return gh(base + "/git/commits", { method: "POST", body: { message: msg, tree: t.sha, parents: [headSha] } }); })
+          .then(function (c) { return gh(base + "/git/refs/heads/" + R.branch, { method: "PATCH", body: { sha: c.sha, force: false } }); });
+      }).catch(function (e) {
+        if ((e.status === 422 || e.status === 409) && n < 3) return attempt(n + 1);
+        throw e;
+      });
+    }
+    return attempt(0);
+  }
+  function updateData(fn, msg) { return gitCommit(function (data) { fn(data); return []; }, msg); }
   function readData() {
-    return gh(base + "/contents/" + encPath(R.data) + "?ref=" + R.branch, { allow404: true }).then(function (f) {
+    return gh(base + "/git/ref/heads/" + R.branch).then(function (ref) {
+      return gh(base + "/contents/" + encPath(R.data) + "?ref=" + ref.object.sha, { allow404: true });
+    }).then(function (f) {
       if (!f) return { sha: null, data: { author: {}, books: [] } };
       return { sha: f.sha, data: JSON.parse(utf8b64(f.content)) };
     });
-  }
-  function writeData(data, sha, msg) {
-    return gh(base + "/contents/" + encPath(R.data), { method: "PUT", body: { message: msg, content: b64utf8(JSON.stringify(data, null, 2) + "\n"), sha: sha || undefined, branch: R.branch } });
-  }
-  /* يقرأ آخر نسخة، يعدل، ويحفظ (ويعيد المحاولة مرة إذا صار تعارض) */
-  function updateData(fn, msg) {
-    function attempt(n) {
-      return readData().then(function (d) { fn(d.data); return writeData(d.data, d.sha, msg); })
-        .catch(function (e) { if (e.status === 409 && n < 2) return attempt(n + 1); throw e; });
-    }
-    return attempt(0);
   }
   function listPdfs() {
     return gh(base + "/contents/" + R.folder + "?ref=" + R.branch, { allow404: true }).then(function (items) {
@@ -433,55 +453,70 @@
   function countPages(file) {
     if (!window.pdfjsLib) return Promise.resolve(null);
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-    return file.arrayBuffer().then(function (buf) { return pdfjsLib.getDocument({ data: buf }).promise; })
+    var work = file.arrayBuffer().then(function (buf) { return pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise; })
       .then(function (d) { return d.numPages; }).catch(function () { return null; });
+    var timeout = new Promise(function (res) { setTimeout(function () { res(null); }, 8000); });
+    return Promise.race([work, timeout]);
   }
   function shaOf(path) {
     var f = S.fileOf(path);
     for (var i = 0; i < current.pdfs.length; i++) if (S.fileOf(current.pdfs[i].name) === f) return current.pdfs[i].sha;
     return null;
   }
-  function uploadPdf(file, path) {
-    return Promise.all([readFileB64(file), countPages(file)]).then(function (r) {
-      return gh(base + "/contents/" + encPath(path), { method: "PUT", body: { message: "رفع كتاب: " + path, content: r[0], sha: shaOf(path) || undefined, branch: R.branch } })
-        .then(function () { return r[1]; });
-    });
+  function uploadBlob(file) {
+    return readFileB64(file).then(function (b64) {
+      return gh(base + "/git/blobs", { method: "POST", body: { content: b64, encoding: "base64" } });
+    }).then(function (blob) { return blob.sha; });
   }
+  function mb(n) { return S.arabicNum((n / 1048576).toFixed(1)); }
 
   $("save-book").onclick = function () {
     if (busy) return;
     var meta = formBook(), file = $("f-pdf").files[0];
     if (!editing && !file) return status("book-status", "err", "اختاري ملف الكتاب PDF");
-    if (file && !/\.pdf$/i.test(file.name)) return status("book-status", "err", "الملف لازم يكون PDF");
+    if (file && !/\.pdf$/i.test(file.name) && file.type !== "application/pdf") return status("book-status", "err", "الملف لازم يكون PDF");
     if (!meta.title) return status("book-status", "err", "اكتبي عنوان الكتاب");
-    if (file && file.size > 90 * 1024 * 1024) return status("book-status", "err", "الملف كبير واجد. صغريه لأقل من ٢٥ ميقا وجربي مرة ثانية.");
+    if (file && file.size > 95 * 1048576) return status("book-status", "err", "حجم الملف " + mb(file.size) + " ميقا، والحد الأقصى ٩٥ ميقا. صغريه وجربي مرة ثانية.");
     busy = true; $("save-book").disabled = true;
-    status("book-status", "busy", file ? "جاري رفع الكتاب… لا تسكرين الصفحة" : "جاري الحفظ…");
+    window.onbeforeunload = function () { return "الرفع للحين ما خلص"; };
 
     var isNew = !editing;
     var id = isNew ? "book-" + Date.now() : editing.id;
-    var path = isNew ? R.folder + "/" + id + ".pdf" : (editing.pdf || R.folder + "/" + id + ".pdf");
-    var step = file ? uploadPdf(file, path) : Promise.resolve(null);
+    var path = isNew ? R.folder + "/" + id + ".pdf" : S.fileOf(editing.pdf) ? R.folder + "/" + S.fileOf(editing.pdf) : R.folder + "/" + id + ".pdf";
+    var pages = null, blobSha = null;
 
-    step.then(function (pages) {
-      return updateData(function (data) {
+    var steps = Promise.resolve();
+    if (file) {
+      status("book-status", "busy", "١ من ٢ — جاري رفع الملف (" + mb(file.size) + " ميقا)… لا تسكرين الصفحة");
+      steps = Promise.all([uploadBlob(file), countPages(file)]).then(function (r) { blobSha = r[0]; pages = r[1]; });
+    }
+    steps.then(function () {
+      status("book-status", "busy", (file ? "٢ من ٢ — " : "") + "جاري نشر الكتاب في الموقع…");
+      return gitCommit(function (data) {
         data.books = data.books || [];
         var rec = null;
         for (var i = 0; i < data.books.length; i++) if (data.books[i].id === id || S.fileOf(data.books[i].pdf) === S.fileOf(path)) rec = data.books[i];
-        if (!rec) { rec = { id: id, pdf: path }; data.books.unshift(rec); }
+        if (!rec) { rec = { id: id }; data.books.unshift(rec); }
+        rec.pdf = path;
         Object.keys(meta).forEach(function (k) { if (meta[k]) rec[k] = meta[k]; else delete rec[k]; });
         if (pages) rec.pages = pages;
+        return blobSha ? [{ path: path, mode: "100644", type: "blob", sha: blobSha }] : [];
       }, (isNew ? "إضافة كتاب: " : "تعديل كتاب: ") + meta.title);
     }).then(function () {
-      status("book-status", "ok", (isNew ? "تم رفع «" : "تم حفظ «") + S.esc(meta.title) + "» ✓ بيطلع في الموقع خلال دقيقة أو دقيقتين.");
-      resetForm(); refresh();
+      status("book-status", "ok", (isNew ? "تم رفع «" : "تم حفظ «") + S.esc(meta.title) + "» ✓ يطلع في الموقع خلال دقيقة إلى ثلاث دقايق، وتقدرين تتابعين حالته في «كتبي» تحت.");
+      resetForm(); return refresh();
     }).catch(function (e) {
-      status("book-status", "err", "ما تم الحفظ: " + S.esc(e.message) + ". جربي مرة ثانية.");
-    }).then(function () { busy = false; $("save-book").disabled = false; });
+      var m = e && e.status === 401 ? "انتهت صلاحية الدخول، ادخلي مرة ثانية."
+        : e && e.status === 403 ? "مفتاح GitHub ما عنده صلاحية الكتابة."
+        : e && (e.status === 413 || e.status === 422) && file ? "GitHub رفض الملف، غالباً لأنه كبير. صغريه وجربي مرة ثانية."
+        : "صار خطأ في الاتصال (" + S.esc((e && e.message) || "غير معروف") + "). تأكدي من الإنترنت وجربي مرة ثانية.";
+      status("book-status", "err", "ما تم الحفظ: " + m);
+    }).then(function () { busy = false; $("save-book").disabled = false; window.onbeforeunload = null; });
   };
 
   /* ===== القائمة ===== */
   function refresh() {
+    watchers.forEach(clearTimeout); watchers = [];
     return Promise.all([readData(), listPdfs()]).then(function (r) {
       var data = r[0].data, pdfs = r[1];
       current = { books: data.books || [], pdfs: pdfs };
@@ -514,11 +549,39 @@
         if (hb) hb.onclick = function () { toggleHide(b); };
         el.querySelector('[data-a="del"]').onclick = function () { removeBook(b); };
         $("list").appendChild(el);
+        if (!row.missing && !row.loose && !b.hidden) watchLive(b, el.querySelector(".meta"));
       });
     }).catch(function (e) {
       if (e.status === 401) { clearSession(); return showLogin("مفتاح GitHub انتهت مدته. اضغطي «تبين تبدلينه؟» تحت."); }
       $("list").innerHTML = '<div class="status err">ما قدرت أجيب الكتب: ' + S.esc(e.message) + '</div>';
     });
+  }
+
+  /* يتأكد إن الكتاب صار منشور فعلاً في الموقع */
+  var watchers = [];
+  function watchLive(b, meta) {
+    var tag = document.createElement("small");
+    tag.style.fontWeight = "700";
+    meta.appendChild(tag);
+    var url = "../" + S.pdfURL(b.pdf), tries = 0;
+    function check() {
+      fetch(url + "?v=" + Date.now(), { method: "HEAD", cache: "no-store" }).then(function (r) { return r.ok; }).catch(function () { return false; })
+        .then(function (ok) {
+          if (!tag.isConnected) return;
+          if (ok) {
+            tag.style.color = "#1F5A3A";
+            tag.innerHTML = '✓ منشور في الموقع · <a href="../read.html?id=' + encodeURIComponent(b.id) + '" target="_blank" rel="noopener">افتحيه</a>';
+          } else if (++tries < 30) {
+            tag.style.color = "#7A2E52";
+            tag.textContent = "⏳ قيد النشر… يطلع خلال دقايق";
+            watchers.push(setTimeout(check, 15000));
+          } else {
+            tag.style.color = "#8A1F1F";
+            tag.textContent = "ما طلع في الموقع للحين. تأكدي إن GitHub Pages شغال من الإعدادات.";
+          }
+        });
+    }
+    check();
   }
 
   function toggleHide(b) {
@@ -537,13 +600,11 @@
     if (busy) return;
     if (!confirm("متأكدة تبين تحذفين «" + b.title + "» نهائياً؟")) return;
     busy = true; status("book-status", "busy", "جاري الحذف…");
-    var sha = shaOf(b.pdf);
-    var delFile = sha ? gh(base + "/contents/" + encPath(R.folder + "/" + S.fileOf(b.pdf)), { method: "DELETE", body: { message: "حذف كتاب: " + b.title, sha: sha, branch: R.branch } }) : Promise.resolve();
-    delFile.then(function () {
-      return updateData(function (data) {
-        data.books = (data.books || []).filter(function (x) { return x.id !== b.id && S.fileOf(x.pdf) !== S.fileOf(b.pdf); });
-      }, "حذف كتاب: " + b.title);
-    }).then(function () {
+    var exists = !!shaOf(b.pdf);
+    gitCommit(function (data) {
+      data.books = (data.books || []).filter(function (x) { return x.id !== b.id && S.fileOf(x.pdf) !== S.fileOf(b.pdf); });
+      return exists ? [{ path: R.folder + "/" + S.fileOf(b.pdf), mode: "100644", type: "blob", sha: null }] : [];
+    }, "حذف كتاب: " + b.title).then(function () {
       status("book-status", "ok", "انحذف الكتاب ✓");
       if (editing && editing.id === b.id) resetForm();
       return refresh();
