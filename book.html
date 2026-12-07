@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رَفّ — كتاب</title>
+<meta name="theme-color" content="#7A2E52">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="logo" href="./"><b>رَفّ</b><span>مكتبة حكايا المرأة</span></a>
+    <nav class="nav" aria-label="القائمة الرئيسية">
+      <a href="./">الرئيسية</a>
+      <a href="./#books" class="on">الكتب</a>
+      <a href="./#about">عن الكاتبة</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="main"></main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© رَفّ — جميع الحقوق محفوظة للكاتبة</span>
+    <span>المحتوى الطبي في الكتب تجربة شخصية ولا يغني عن استشارة الطبيب</span>
+  </div>
+</footer>
+
+<script src="assets/books.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  var S = window.Site, main = document.getElementById("main");
+  var b = S.findBook(S.param("id")) || (window.BOOKS || [])[0];
+  if (!b) { main.innerHTML = '<div class="msg"><h2>ما لقينا هالكتاب</h2><a href="./">رجوع للرئيسية</a></div>'; return; }
+  document.title = b.title + " — رَفّ";
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem("raff-pos-" + b.id) || "null"); } catch (e) {}
+  var readLabel = saved && saved.page > 1 ? "كملي القراءة من صفحة " + S.arabicNum(saved.page) : "اقرئي الآن";
+  main.innerHTML =
+    '<div class="crumbs"><a href="./">الرئيسية</a> / <a href="./#books">الكتب</a> / <span>' + S.esc(b.title) + '</span></div>' +
+    '<section class="book-hero">' +
+      '<div class="book-art">' + S.coverHTML(b) + '</div>' +
+      '<div class="book-info">' +
+        (b.category ? '<span class="pill">' + S.esc(b.category) + '</span>' : "") +
+        '<h1>' + S.esc(b.title) + '</h1>' +
+        '<p class="note" style="font-size:18px;margin:0">بقلم <a href="./#about"><b>' + S.esc((window.AUTHOR || {}).name || "") + '</b></a></p>' +
+        '<p class="desc">' + S.esc(b.description || "") + '</p>' +
+        '<div class="facts">' +
+          (b.pages ? '<div class="fact"><small>عدد الصفحات</small><b>' + S.arabicNum(b.pages) + ' صفحة</b></div>' : "") +
+          '<div class="fact"><small>اللغة</small><b>العربية</b></div>' +
+          '<div class="fact"><small>السعر</small><b>مجاني</b></div>' +
+        '</div>' +
+        '<a class="btn btn-primary" href="read.html?id=' + encodeURIComponent(b.id) + '">' +
+          '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2z"/><path d="M22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>' +
+          S.esc(readLabel) + '</a>' +
+        '<span class="note">تقرئينه من المتصفح مباشرة، والموقع يحفظ لج وين وقفتي.</span>' +
+      '</div>' +
+    '</section>';
+})();
+</script>
+</body>
+</html>
