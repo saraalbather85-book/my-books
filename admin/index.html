@@ -65,8 +65,29 @@
 
   <!-- الدخول -->
   <section class="card" id="login" hidden>
-    <h2>أهلاً أم عبدالله 🤍</h2>
-    <p>هالصفحة خاصة فيج. تدخلينها بمفتاح من حسابج في GitHub، وتحتاجينه أول مرة بس، والجهاز يتذكره بعدها.</p>
+    <h2>تسجيل الدخول</h2>
+    <form id="login-form" style="display:flex;flex-direction:column;gap:16px">
+      <div class="field">
+        <label for="l-user">اسم المستخدم</label>
+        <input id="l-user" type="text" autocomplete="username" dir="ltr" autocapitalize="none" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="l-pass">كلمة السر</label>
+        <input id="l-pass" type="password" autocomplete="current-password" dir="ltr">
+      </div>
+      <label style="display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer">
+        <input id="l-remember" type="checkbox" style="width:20px;height:20px;accent-color:var(--accent)"> تذكريني على هالجهاز
+      </label>
+      <div><button class="btn btn-primary" id="login-btn" type="submit">دخول</button></div>
+    </form>
+    <div id="login-status"></div>
+    <a href="#" id="to-setup" style="font-size:14px">انتهت مدة مفتاح GitHub أو تبين تبدلينه؟</a>
+  </section>
+
+  <!-- الإعداد لأول مرة -->
+  <section class="card" id="setup" hidden>
+    <h2>إعداد الدخول لأول مرة</h2>
+    <p>اختاري اسم مستخدم وكلمة سر تدخلين فيهم بعدين من أي جهاز. وتحتاجين مفتاح GitHub هالمرة بس.</p>
     <details>
       <summary style="cursor:pointer;font-weight:700;color:var(--accent)">شلون أطلع المفتاح؟</summary>
       <ol class="steps">
@@ -75,16 +96,33 @@
         <li>في <b>Expiration</b> اختاري المدة اللي تبينها، مثلاً سنة</li>
         <li>في <b>Repository access</b> اختاري <b>Only select repositories</b> واختاري <code>my-books</code></li>
         <li>في <b>Permissions</b> افتحي <b>Repository permissions</b>، ولقي <b>Contents</b> وخليها <b>Read and write</b></li>
-        <li>اضغطي <b>Generate token</b>، وانسخي المفتاح والصقيه هني</li>
+        <li>اضغطي <b>Generate token</b>، وانسخي المفتاح والصقيه تحت</li>
       </ol>
     </details>
-    <div class="field">
-      <label for="token">المفتاح</label>
-      <input id="token" type="password" autocomplete="off" dir="ltr" placeholder="github_pat_…">
-      <small>لا ترسلين هالمفتاح لأحد. هو ينحفظ على هالجهاز بس.</small>
-    </div>
-    <div><button class="btn btn-primary" id="login-btn" type="button">دخول</button></div>
-    <div id="login-status"></div>
+    <form id="setup-form" style="display:flex;flex-direction:column;gap:16px">
+      <div class="field">
+        <label for="s-token">مفتاح GitHub</label>
+        <input id="s-token" type="password" autocomplete="off" dir="ltr" placeholder="github_pat_…">
+      </div>
+      <div class="field">
+        <label for="s-user">اسم المستخدم</label>
+        <input id="s-user" type="text" autocomplete="username" dir="ltr" autocapitalize="none" spellcheck="false">
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="s-pass">كلمة السر</label>
+          <input id="s-pass" type="password" autocomplete="new-password" dir="ltr">
+          <small>١٠ حروف وأرقام على الأقل، وكل ما طالت كانت أقوى</small>
+        </div>
+        <div class="field">
+          <label for="s-pass2">أعيدي كلمة السر</label>
+          <input id="s-pass2" type="password" autocomplete="new-password" dir="ltr">
+        </div>
+      </div>
+      <div><button class="btn btn-primary" id="setup-btn" type="submit">احفظي وادخلي</button></div>
+    </form>
+    <div id="setup-status"></div>
+    <a href="#" id="to-login" style="font-size:14px" hidden>رجوع لتسجيل الدخول</a>
   </section>
 
   <!-- اللوحة -->
@@ -151,6 +189,16 @@
       <div><button class="btn btn-primary" id="save-author" type="button">حفظ</button></div>
       <div id="author-status"></div>
     </section>
+
+    <section class="card">
+      <h2>تغيير اسم المستخدم أو كلمة السر</h2>
+      <div class="row2">
+        <div class="field"><label for="c-user">اسم المستخدم</label><input id="c-user" type="text" autocomplete="username" dir="ltr" autocapitalize="none"></div>
+        <div class="field"><label for="c-pass">كلمة السر الجديدة</label><input id="c-pass" type="password" autocomplete="new-password" dir="ltr"></div>
+      </div>
+      <div><button class="btn btn-ghost" id="change-btn" type="button">حفظ</button></div>
+      <div id="change-status"></div>
+    </section>
   </div>
 </main>
 
@@ -159,9 +207,9 @@
 <script>
 (function () {
   var S = window.Site, R = S.REPO, $ = function (id) { return document.getElementById(id); };
-  var TOKEN_KEY = "raff-admin-token";
-  var token = null;
-  try { token = localStorage.getItem(TOKEN_KEY); } catch (e) {}
+  var SESSION_KEY = "raff-admin-session", KEY_FILE = "admin/key.json";
+  var token = null, keySha = null, currentUser = "";
+  try { token = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY); } catch (e) {}
 
   function status(id, kind, text) { $(id).innerHTML = text ? '<div class="status ' + kind + '">' + text + '</div>' : ""; }
 
@@ -205,34 +253,122 @@
     });
   }
 
-  /* ===== الدخول ===== */
-  function tryLogin(t) {
+  /* ===== الدخول باسم مستخدم وكلمة سر =====
+     مفتاح GitHub ينحفظ مشفر في admin/key.json، وما ينفتح إلا باسم المستخدم وكلمة السر الصحيحين */
+  var ITER = 600000;
+  function b64(buf) { var u = new Uint8Array(buf), s = ""; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
+  function unb64(str) { var s = atob(str), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  function deriveKey(user, pass, salt, iter) {
+    var enc = new TextEncoder();
+    return crypto.subtle.importKey("raw", enc.encode(user.trim().toLowerCase() + "\u0000" + pass), "PBKDF2", false, ["deriveKey"])
+      .then(function (base) {
+        return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt, iterations: iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+      });
+  }
+  function seal(tok, user, pass) {
+    var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    return deriveKey(user, pass, salt, ITER).then(function (k) {
+      return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, new TextEncoder().encode(tok));
+    }).then(function (ct) { return { v: 1, kdf: "PBKDF2-SHA256", iter: ITER, salt: b64(salt), iv: b64(iv), data: b64(ct) }; });
+  }
+  function unseal(box, user, pass) {
+    return deriveKey(user, pass, unb64(box.salt), box.iter || ITER).then(function (k) {
+      return crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(box.iv) }, k, unb64(box.data));
+    }).then(function (pt) { return new TextDecoder().decode(pt); });
+  }
+  function fetchKeyBox() {
+    return fetch("https://api.github.com/repos/" + R.owner + "/" + R.name + "/contents/" + KEY_FILE + "?ref=" + R.branch, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" })
+      .then(function (r) { if (r.status === 404) return null; if (!r.ok) throw 0; return r.json(); })
+      .then(function (f) { if (!f) return null; keySha = f.sha; return JSON.parse(utf8b64(f.content)); })
+      .catch(function () {
+        return fetch("key.json?v=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+      });
+  }
+  function saveKeyBox(box, msg) {
+    return gh(base + "/contents/" + KEY_FILE + "?ref=" + R.branch, { allow404: true }).then(function (f) {
+      return gh(base + "/contents/" + KEY_FILE, { method: "PUT", body: { message: msg, content: b64utf8(JSON.stringify(box, null, 2) + "\n"), sha: f ? f.sha : undefined, branch: R.branch } });
+    });
+  }
+  function checkToken(t) {
     token = t;
-    return gh(base).then(function (repo) {
-      if (!repo.permissions || !repo.permissions.push) throw new Error("perm");
-      try { localStorage.setItem(TOKEN_KEY, t); } catch (e) {}
-      showDash();
-    });
+    return gh(base).then(function (repo) { if (!repo.permissions || !repo.permissions.push) throw new Error("perm"); });
   }
+  function keepSession(remember) {
+    try {
+      sessionStorage.setItem(SESSION_KEY, token);
+      if (remember) localStorage.setItem(SESSION_KEY, token); else localStorage.removeItem(SESSION_KEY);
+    } catch (e) {}
+  }
+  function clearSession() { try { sessionStorage.removeItem(SESSION_KEY); localStorage.removeItem(SESSION_KEY); } catch (e) {} }
+
+  function hideAll() { $("dash").hidden = true; $("login").hidden = true; $("setup").hidden = true; $("logout").hidden = true; }
   function showLogin(msg) {
-    $("dash").hidden = true; $("login").hidden = false; $("logout").hidden = true;
-    if (msg) status("login-status", "err", msg);
+    hideAll(); $("login").hidden = false;
+    status("login-status", msg ? "err" : "", msg || "");
   }
-  $("login-btn").onclick = function () {
-    var t = $("token").value.trim();
-    if (!t) return status("login-status", "err", "الصقي المفتاح أول");
-    status("login-status", "busy", "جاري التحقق…");
-    tryLogin(t).catch(function (e) {
-      token = null;
-      status("login-status", "err", e.message === "perm"
-        ? "المفتاح شغال بس ما عنده صلاحية الكتابة. تأكدي إن Contents على Read and write."
-        : "المفتاح مو صحيح أو انتهت مدته. جربي تطلعين مفتاح جديد.");
-    });
-  };
-  $("logout").onclick = function (e) {
+  function showSetup(canGoBack) { hideAll(); $("setup").hidden = false; $("to-login").hidden = !canGoBack; status("setup-status"); }
+  $("to-setup").onclick = function (e) { e.preventDefault(); showSetup(true); };
+  $("to-login").onclick = function (e) { e.preventDefault(); showLogin(); };
+
+  $("login-form").onsubmit = function (e) {
     e.preventDefault();
-    try { localStorage.removeItem(TOKEN_KEY); } catch (x) {}
-    token = null; $("token").value = ""; showLogin();
+    var u = $("l-user").value.trim(), p = $("l-pass").value;
+    if (!u || !p) return status("login-status", "err", "اكتبي اسم المستخدم وكلمة السر");
+    $("login-btn").disabled = true;
+    status("login-status", "busy", "جاري الدخول…");
+    fetchKeyBox().then(function (box) {
+      if (!box) { showSetup(false); throw null; }
+      return unseal(box, u, p).catch(function () { throw new Error("bad"); });
+    }).then(function (t) {
+      return checkToken(t).catch(function (err) { throw new Error(err && err.message === "perm" ? "perm" : "expired"); });
+    }).then(function () {
+      currentUser = u; keepSession($("l-remember").checked); $("l-pass").value = ""; showDash();
+    }).catch(function (err) {
+      token = null;
+      if (!err) return;
+      var m = err.message === "bad" ? "اسم المستخدم أو كلمة السر غلط"
+        : err.message === "perm" ? "مفتاح GitHub ما عنده صلاحية الكتابة. اضغطي «تبين تبدلينه؟» تحت وحطي مفتاح جديد."
+        : "مفتاح GitHub انتهت مدته أو انلغى. اضغطي «تبين تبدلينه؟» تحت وحطي مفتاح جديد.";
+      status("login-status", "err", m);
+    }).then(function () { $("login-btn").disabled = false; });
+  };
+
+  $("setup-form").onsubmit = function (e) {
+    e.preventDefault();
+    var t = $("s-token").value.trim(), u = $("s-user").value.trim(), p = $("s-pass").value, p2 = $("s-pass2").value;
+    if (!t || !u || !p) return status("setup-status", "err", "عبي كل الخانات");
+    if (p.length < 10) return status("setup-status", "err", "كلمة السر لازم تكون ١٠ حروف وأرقام على الأقل");
+    if (p !== p2) return status("setup-status", "err", "كلمتين السر مو نفس بعض");
+    $("setup-btn").disabled = true;
+    status("setup-status", "busy", "جاري التحقق من المفتاح…");
+    checkToken(t).then(function () {
+      status("setup-status", "busy", "جاري حفظ بيانات الدخول…");
+      return seal(t, u, p);
+    }).then(function (box) { return saveKeyBox(box, "إعداد دخول لوحة الإدارة"); })
+      .then(function () {
+        currentUser = u; keepSession(false);
+        ["s-token", "s-pass", "s-pass2"].forEach(function (id) { $(id).value = ""; });
+        showDash();
+      }).catch(function (err) {
+        token = null;
+        status("setup-status", "err", err && err.message === "perm"
+          ? "المفتاح شغال بس ما عنده صلاحية الكتابة. تأكدي إن Contents على Read and write."
+          : "المفتاح مو صحيح أو انتهت مدته. تأكدي إنج نسختيه كامل.");
+      }).then(function () { $("setup-btn").disabled = false; });
+  };
+
+  $("logout").onclick = function (e) { e.preventDefault(); clearSession(); token = null; showLogin(); };
+
+  $("change-btn").onclick = function () {
+    var u = $("c-user").value.trim(), p = $("c-pass").value;
+    if (!u || !p) return status("change-status", "err", "اكتبي اسم المستخدم وكلمة السر الجديدة");
+    if (p.length < 10) return status("change-status", "err", "كلمة السر لازم تكون ١٠ حروف وأرقام على الأقل");
+    $("change-btn").disabled = true;
+    status("change-status", "busy", "جاري الحفظ…");
+    seal(token, u, p).then(function (box) { return saveKeyBox(box, "تغيير بيانات دخول لوحة الإدارة"); })
+      .then(function () { currentUser = u; $("c-pass").value = ""; status("change-status", "ok", "تم ✓ ادخلي بالبيانات الجديدة من الحين."); })
+      .catch(function (err) { status("change-status", "err", "ما تم الحفظ: " + S.esc(err.message)); })
+      .then(function () { $("change-btn").disabled = false; });
   };
 
   /* ===== نموذج الكتاب ===== */
@@ -380,7 +516,7 @@
         $("list").appendChild(el);
       });
     }).catch(function (e) {
-      if (e.status === 401) return showLogin("انتهت صلاحية المفتاح. ادخلي بمفتاح جديد.");
+      if (e.status === 401) { clearSession(); return showLogin("مفتاح GitHub انتهت مدته. اضغطي «تبين تبدلينه؟» تحت."); }
       $("list").innerHTML = '<div class="status err">ما قدرت أجيب الكتب: ' + S.esc(e.message) + '</div>';
     });
   }
@@ -427,14 +563,16 @@
   };
 
   function showDash() {
-    $("login").hidden = true; $("dash").hidden = false; $("logout").hidden = false;
+    hideAll(); $("dash").hidden = false; $("logout").hidden = false;
+    $("c-user").value = currentUser;
     resetForm(); refresh();
   }
 
   if (token) {
-    $("dash").hidden = false;
-    tryLogin(token).catch(function () { showLogin("ادخلي بالمفتاح مرة ثانية."); });
-  } else showLogin();
+    checkToken(token).then(showDash).catch(function () { clearSession(); token = null; showLogin(); });
+  } else {
+    fetchKeyBox().then(function (box) { if (box) showLogin(); else showSetup(false); });
+  }
 })();
 </script>
 </body>
