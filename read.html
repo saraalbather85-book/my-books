@@ -48,7 +48,6 @@
   </div>
 </main>
 
-<script src="assets/books.js"></script>
 <script src="assets/app.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
@@ -138,7 +137,7 @@
   var rt;
   window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { queue(num); }, 200); });
 
-  pdfjsLib.getDocument({ url: b.pdf }).promise.then(function (doc) {
+  pdfjsLib.getDocument({ url: S.pdfURL(b.pdf) }).promise.then(function (doc) {
     pdf = doc;
     var saved = store.get(KEY);
     num = saved && saved.page >= 1 && saved.page <= doc.numPages ? saved.page : 1;

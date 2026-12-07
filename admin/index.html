@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>رَفّ — لوحة الإدارة</title>
+<meta name="theme-color" content="#7A2E52">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+.admin{max-width:980px;margin:0 auto;padding:28px 20px 80px;display:flex;flex-direction:column;gap:24px}
+.card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:18px}
+.card h2{margin:0;font-family:var(--display);font-size:28px}
+.card p{margin:0;color:var(--body);line-height:1.9}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-weight:700;font-size:15px}
+.field small{color:var(--muted);font-size:13px}
+.field input,.field textarea{font-family:var(--sans);font-size:16px;color:var(--ink);border:1px solid #DCC6CD;border-radius:14px;padding:12px 16px;background:#FFFDFC;width:100%}
+.field textarea{min-height:110px;resize:vertical;line-height:1.8}
+.field input:focus,.field textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.form-grid{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.form-main{flex:999 1 380px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.form-side{flex:1 1 200px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.form-side .cover{width:200px}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
+.swatch{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #DCC6CD;cursor:pointer;padding:0}
+.swatch[aria-pressed="true"]{box-shadow:0 0 0 3px var(--accent)}
+.status{border-radius:14px;padding:14px 18px;font-weight:500;line-height:1.8}
+.status.ok{background:#E7F3EC;color:#1F5A3A}
+.status.err{background:#FBE7E7;color:#8A1F1F}
+.status.busy{background:var(--blush);color:var(--accent)}
+.list{display:flex;flex-direction:column}
+.item{display:flex;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid #F3E8EA;flex-wrap:wrap}
+.item:last-child{border-bottom:none}
+.item .cover{width:64px;padding:8% 8%;box-shadow:0 6px 14px rgba(74,32,64,.15)}
+.item .meta{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.item .meta b{font-size:17px}
+.item .meta small{color:var(--muted)}
+.item .acts{display:flex;gap:8px;flex-wrap:wrap}
+.sm{min-height:40px;padding:0 16px;font-size:14px}
+.btn-danger{background:#fff;border:1.5px solid #E2B4B4;color:#8A1F1F}
+.topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.steps{margin:0;padding-inline-start:22px;color:var(--body);line-height:2}
+.steps code{background:var(--blush);padding:1px 8px;border-radius:6px;font-size:14px}
+@media (max-width:640px){.row2{grid-template-columns:1fr}.card{padding:20px}}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="logo" href="../"><b>رَفّ</b><span>لوحة الإدارة</span></a>
+    <nav class="nav">
+      <a href="../" target="_blank" rel="noopener">شوفي الموقع ↗</a>
+      <a href="#" id="logout" hidden>خروج</a>
+    </nav>
+  </div>
+</header>
+
+<main class="admin">
+
+  <!-- الدخول -->
+  <section class="card" id="login" hidden>
+    <h2>أهلاً أم عبدالله 🤍</h2>
+    <p>هالصفحة خاصة فيج. تدخلينها بمفتاح من حسابج في GitHub، وتحتاجينه أول مرة بس، والجهاز يتذكره بعدها.</p>
+    <details>
+      <summary style="cursor:pointer;font-weight:700;color:var(--accent)">شلون أطلع المفتاح؟</summary>
+      <ol class="steps">
+        <li>افتحي <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">صفحة إنشاء مفتاح في GitHub</a></li>
+        <li>في <b>Token name</b> اكتبي: <code>raff-admin</code></li>
+        <li>في <b>Expiration</b> اختاري المدة اللي تبينها، مثلاً سنة</li>
+        <li>في <b>Repository access</b> اختاري <b>Only select repositories</b> واختاري <code>my-books</code></li>
+        <li>في <b>Permissions</b> افتحي <b>Repository permissions</b>، ولقي <b>Contents</b> وخليها <b>Read and write</b></li>
+        <li>اضغطي <b>Generate token</b>، وانسخي المفتاح والصقيه هني</li>
+      </ol>
+    </details>
+    <div class="field">
+      <label for="token">المفتاح</label>
+      <input id="token" type="password" autocomplete="off" dir="ltr" placeholder="github_pat_…">
+      <small>لا ترسلين هالمفتاح لأحد. هو ينحفظ على هالجهاز بس.</small>
+    </div>
+    <div><button class="btn btn-primary" id="login-btn" type="button">دخول</button></div>
+    <div id="login-status"></div>
+  </section>
+
+  <!-- اللوحة -->
+  <div id="dash" hidden style="display:flex;flex-direction:column;gap:24px">
+
+    <section class="card" id="editor">
+      <div class="topbar">
+        <h2 id="form-title">إضافة كتاب جديد</h2>
+        <button class="btn btn-ghost sm" id="cancel-edit" type="button" hidden>إلغاء التعديل</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-main">
+          <div class="field">
+            <label for="f-pdf" id="pdf-label">ملف الكتاب PDF</label>
+            <input id="f-pdf" type="file" accept="application/pdf,.pdf">
+            <small id="pdf-hint">يفضل يكون حجم الملف أقل من ٢٥ ميقا</small>
+          </div>
+          <div class="field">
+            <label for="f-title">عنوان الكتاب</label>
+            <input id="f-title" type="text" maxlength="60" placeholder="مثلاً: نبض أمنية">
+          </div>
+          <div class="field">
+            <label for="f-sub">جملة على الغلاف تحت العنوان</label>
+            <textarea id="f-sub" style="min-height:70px" maxlength="90" placeholder="سطر أو سطرين قصار"></textarea>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="f-tag">كلمة فوق العنوان</label>
+              <input id="f-tag" type="text" maxlength="24" placeholder="مثلاً: قصة حقيقية">
+            </div>
+            <div class="field">
+              <label for="f-cat">التصنيف</label>
+              <input id="f-cat" type="text" maxlength="30" placeholder="مثلاً: الأمومة">
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-desc">وصف الكتاب</label>
+            <textarea id="f-desc" placeholder="يطلع في صفحة الكتاب"></textarea>
+          </div>
+        </div>
+        <div class="form-side">
+          <div id="preview"></div>
+          <div class="field" style="align-items:center">
+            <label>لون الغلاف</label>
+            <div class="swatches" id="swatches"></div>
+          </div>
+        </div>
+      </div>
+      <div><button class="btn btn-primary" id="save-book" type="button">ارفعي الكتاب</button></div>
+      <div id="book-status"></div>
+    </section>
+
+    <section class="card">
+      <h2>كتبي</h2>
+      <p style="font-size:14px;color:var(--muted)">أي تغيير يطلع في الموقع بعد دقيقة أو دقيقتين.</p>
+      <div class="list" id="list"><p>جاري التحميل…</p></div>
+    </section>
+
+    <section class="card">
+      <h2>عن الكاتبة</h2>
+      <div class="field"><label for="a-name">الاسم</label><input id="a-name" type="text"></div>
+      <div class="field"><label for="a-bio">النبذة</label><textarea id="a-bio"></textarea></div>
+      <div class="field"><label for="a-ig">رابط الإنستقرام</label><input id="a-ig" type="url" dir="ltr"></div>
+      <div><button class="btn btn-primary" id="save-author" type="button">حفظ</button></div>
+      <div id="author-status"></div>
+    </section>
+  </div>
+</main>
+
+<script src="../assets/app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(function () {
+  var S = window.Site, R = S.REPO, $ = function (id) { return document.getElementById(id); };
+  var TOKEN_KEY = "raff-admin-token";
+  var token = null;
+  try { token = localStorage.getItem(TOKEN_KEY); } catch (e) {}
+
+  function status(id, kind, text) { $(id).innerHTML = text ? '<div class="status ' + kind + '">' + text + '</div>' : ""; }
+
+  /* ===== GitHub ===== */
+  function encPath(p) { return p.split("/").map(encodeURIComponent).join("/"); }
+  function gh(path, opts) {
+    opts = opts || {};
+    var h = { Accept: "application/vnd.github+json", Authorization: "Bearer " + token, "X-GitHub-Api-Version": "2022-11-28" };
+    if (opts.body) h["Content-Type"] = "application/json";
+    return fetch("https://api.github.com" + path, { method: opts.method || "GET", headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: "no-store" })
+      .then(function (r) {
+        if (r.status === 404 && opts.allow404) return null;
+        if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { var e = new Error(j.message || r.status); e.status = r.status; throw e; });
+        return r.status === 204 ? null : r.json();
+      });
+  }
+  var base = "/repos/" + R.owner + "/" + R.name;
+  function b64utf8(str) { var bytes = new TextEncoder().encode(str), bin = ""; for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]); return btoa(bin); }
+  function utf8b64(b64) { var bin = atob(b64.replace(/\s/g, "")), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new TextDecoder().decode(u); }
+
+  function readData() {
+    return gh(base + "/contents/" + encPath(R.data) + "?ref=" + R.branch, { allow404: true }).then(function (f) {
+      if (!f) return { sha: null, data: { author: {}, books: [] } };
+      return { sha: f.sha, data: JSON.parse(utf8b64(f.content)) };
+    });
+  }
+  function writeData(data, sha, msg) {
+    return gh(base + "/contents/" + encPath(R.data), { method: "PUT", body: { message: msg, content: b64utf8(JSON.stringify(data, null, 2) + "\n"), sha: sha || undefined, branch: R.branch } });
+  }
+  /* يقرأ آخر نسخة، يعدل، ويحفظ (ويعيد المحاولة مرة إذا صار تعارض) */
+  function updateData(fn, msg) {
+    function attempt(n) {
+      return readData().then(function (d) { fn(d.data); return writeData(d.data, d.sha, msg); })
+        .catch(function (e) { if (e.status === 409 && n < 2) return attempt(n + 1); throw e; });
+    }
+    return attempt(0);
+  }
+  function listPdfs() {
+    return gh(base + "/contents/" + R.folder + "?ref=" + R.branch, { allow404: true }).then(function (items) {
+      return (items || []).filter(function (it) { return it.type === "file" && /\.pdf$/i.test(it.name); });
+    });
+  }
+
+  /* ===== الدخول ===== */
+  function tryLogin(t) {
+    token = t;
+    return gh(base).then(function (repo) {
+      if (!repo.permissions || !repo.permissions.push) throw new Error("perm");
+      try { localStorage.setItem(TOKEN_KEY, t); } catch (e) {}
+      showDash();
+    });
+  }
+  function showLogin(msg) {
+    $("dash").hidden = true; $("login").hidden = false; $("logout").hidden = true;
+    if (msg) status("login-status", "err", msg);
+  }
+  $("login-btn").onclick = function () {
+    var t = $("token").value.trim();
+    if (!t) return status("login-status", "err", "الصقي المفتاح أول");
+    status("login-status", "busy", "جاري التحقق…");
+    tryLogin(t).catch(function (e) {
+      token = null;
+      status("login-status", "err", e.message === "perm"
+        ? "المفتاح شغال بس ما عنده صلاحية الكتابة. تأكدي إن Contents على Read and write."
+        : "المفتاح مو صحيح أو انتهت مدته. جربي تطلعين مفتاح جديد.");
+    });
+  };
+  $("logout").onclick = function (e) {
+    e.preventDefault();
+    try { localStorage.removeItem(TOKEN_KEY); } catch (x) {}
+    token = null; $("token").value = ""; showLogin();
+  };
+
+  /* ===== نموذج الكتاب ===== */
+  var cover = "plum-pulse", editing = null, busy = false, current = { books: [], pdfs: [] };
+
+  function swatches() {
+    $("swatches").innerHTML = Object.keys(S.COVERS).map(function (k) {
+      var c = S.COVERS[k];
+      return '<button type="button" class="swatch" data-k="' + k + '" aria-label="' + S.esc(c.label) + '" aria-pressed="' + (k === cover) + '" style="background:' + c.bg + '"></button>';
+    }).join("");
+    Array.prototype.forEach.call($("swatches").children, function (b) {
+      b.onclick = function () { cover = b.getAttribute("data-k"); swatches(); preview(); };
+    });
+  }
+  function formBook() {
+    return { title: $("f-title").value.trim(), subtitle: $("f-sub").value.trim(), tag: $("f-tag").value.trim(),
+      category: $("f-cat").value.trim(), description: $("f-desc").value.trim(), cover: cover };
+  }
+  function preview() {
+    var b = formBook(); if (!b.title) b.title = "عنوان الكتاب";
+    $("preview").innerHTML = S.coverHTML(b);
+  }
+  ["f-title", "f-sub", "f-tag"].forEach(function (id) { $(id).oninput = preview; });
+  $("f-pdf").onchange = function () {
+    var f = $("f-pdf").files[0];
+    if (f && !$("f-title").value.trim()) { $("f-title").value = f.name.replace(/\.pdf$/i, "").replace(/[-_]+/g, " "); preview(); }
+  };
+
+  function resetForm() {
+    editing = null; cover = "plum-pulse";
+    ["f-pdf", "f-title", "f-sub", "f-tag", "f-cat", "f-desc"].forEach(function (id) { $(id).value = ""; });
+    $("form-title").textContent = "إضافة كتاب جديد";
+    $("save-book").textContent = "ارفعي الكتاب";
+    $("pdf-label").textContent = "ملف الكتاب PDF";
+    $("pdf-hint").textContent = "يفضل يكون حجم الملف أقل من ٢٥ ميقا";
+    $("cancel-edit").hidden = true;
+    swatches(); preview();
+  }
+  $("cancel-edit").onclick = function () { resetForm(); status("book-status"); };
+
+  function startEdit(b) {
+    editing = b;
+    $("f-title").value = b.title || ""; $("f-sub").value = b.subtitle || ""; $("f-tag").value = b.tag || "";
+    $("f-cat").value = b.category || ""; $("f-desc").value = b.description || ""; $("f-pdf").value = "";
+    cover = S.COVERS[b.cover] ? b.cover : "plum-pulse";
+    $("form-title").textContent = "تعديل: " + (b.title || "");
+    $("save-book").textContent = "حفظ التعديل";
+    $("pdf-label").textContent = "تبين تبدلين ملف الكتاب؟ (اختياري)";
+    $("pdf-hint").textContent = "خليه فاضي إذا الملف نفسه";
+    $("cancel-edit").hidden = false;
+    swatches(); preview(); status("book-status");
+    $("editor").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function readFileB64(file) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { res(String(r.result).split(",")[1]); };
+      r.onerror = rej; r.readAsDataURL(file);
+    });
+  }
+  function countPages(file) {
+    if (!window.pdfjsLib) return Promise.resolve(null);
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    return file.arrayBuffer().then(function (buf) { return pdfjsLib.getDocument({ data: buf }).promise; })
+      .then(function (d) { return d.numPages; }).catch(function () { return null; });
+  }
+  function shaOf(path) {
+    var f = S.fileOf(path);
+    for (var i = 0; i < current.pdfs.length; i++) if (S.fileOf(current.pdfs[i].name) === f) return current.pdfs[i].sha;
+    return null;
+  }
+  function uploadPdf(file, path) {
+    return Promise.all([readFileB64(file), countPages(file)]).then(function (r) {
+      return gh(base + "/contents/" + encPath(path), { method: "PUT", body: { message: "رفع كتاب: " + path, content: r[0], sha: shaOf(path) || undefined, branch: R.branch } })
+        .then(function () { return r[1]; });
+    });
+  }
+
+  $("save-book").onclick = function () {
+    if (busy) return;
+    var meta = formBook(), file = $("f-pdf").files[0];
+    if (!editing && !file) return status("book-status", "err", "اختاري ملف الكتاب PDF");
+    if (file && !/\.pdf$/i.test(file.name)) return status("book-status", "err", "الملف لازم يكون PDF");
+    if (!meta.title) return status("book-status", "err", "اكتبي عنوان الكتاب");
+    if (file && file.size > 90 * 1024 * 1024) return status("book-status", "err", "الملف كبير واجد. صغريه لأقل من ٢٥ ميقا وجربي مرة ثانية.");
+    busy = true; $("save-book").disabled = true;
+    status("book-status", "busy", file ? "جاري رفع الكتاب… لا تسكرين الصفحة" : "جاري الحفظ…");
+
+    var isNew = !editing;
+    var id = isNew ? "book-" + Date.now() : editing.id;
+    var path = isNew ? R.folder + "/" + id + ".pdf" : (editing.pdf || R.folder + "/" + id + ".pdf");
+    var step = file ? uploadPdf(file, path) : Promise.resolve(null);
+
+    step.then(function (pages) {
+      return updateData(function (data) {
+        data.books = data.books || [];
+        var rec = null;
+        for (var i = 0; i < data.books.length; i++) if (data.books[i].id === id || S.fileOf(data.books[i].pdf) === S.fileOf(path)) rec = data.books[i];
+        if (!rec) { rec = { id: id, pdf: path }; data.books.unshift(rec); }
+        Object.keys(meta).forEach(function (k) { if (meta[k]) rec[k] = meta[k]; else delete rec[k]; });
+        if (pages) rec.pages = pages;
+      }, (isNew ? "إضافة كتاب: " : "تعديل كتاب: ") + meta.title);
+    }).then(function () {
+      status("book-status", "ok", (isNew ? "تم رفع «" : "تم حفظ «") + S.esc(meta.title) + "» ✓ بيطلع في الموقع خلال دقيقة أو دقيقتين.");
+      resetForm(); refresh();
+    }).catch(function (e) {
+      status("book-status", "err", "ما تم الحفظ: " + S.esc(e.message) + ". جربي مرة ثانية.");
+    }).then(function () { busy = false; $("save-book").disabled = false; });
+  };
+
+  /* ===== القائمة ===== */
+  function refresh() {
+    return Promise.all([readData(), listPdfs()]).then(function (r) {
+      var data = r[0].data, pdfs = r[1];
+      current = { books: data.books || [], pdfs: pdfs };
+      var have = {}; pdfs.forEach(function (p) { have[S.fileOf(p.name)] = p; });
+      var rows = [], used = {};
+      current.books.forEach(function (b) { var f = S.fileOf(b.pdf); used[f] = true; rows.push({ b: b, missing: !have[f] }); });
+      pdfs.forEach(function (p) {
+        var f = S.fileOf(p.name);
+        if (!used[f]) rows.push({ b: { id: f.replace(/\.pdf$/i, ""), title: f.replace(/\.pdf$/i, ""), pdf: R.folder + "/" + f, cover: "night-bloom" }, loose: true });
+      });
+      var A = data.author || {};
+      $("a-name").value = A.name || ""; $("a-bio").value = A.bio || ""; $("a-ig").value = A.instagram || "";
+      S.setAuthor(A); preview();
+
+      if (!rows.length) { $("list").innerHTML = "<p>ما فيه كتب للحين. ارفعي أول كتاب من فوق 🤍</p>"; return; }
+      $("list").innerHTML = "";
+      rows.forEach(function (row) {
+        var b = row.b, el = document.createElement("div");
+        el.className = "item";
+        var note = row.missing ? "⚠️ ملف الـ PDF مو موجود، ارفعيه من «تعديل»" : row.loose ? "مرفوع بس ما له معلومات، اضغطي «تعديل»" : b.hidden ? "مخفي عن الموقع" : (b.category || "");
+        el.innerHTML = S.coverHTML(b) +
+          '<div class="meta"><b>' + S.esc(b.title) + '</b><small>' + S.esc(note) + '</small></div>' +
+          '<div class="acts">' +
+            '<button class="btn btn-ghost sm" data-a="edit" type="button">تعديل</button>' +
+            (row.loose ? "" : '<button class="btn btn-ghost sm" data-a="hide" type="button">' + (b.hidden ? "إظهار" : "إخفاء") + '</button>') +
+            '<button class="btn btn-danger sm" data-a="del" type="button">حذف</button>' +
+          '</div>';
+        el.querySelector('[data-a="edit"]').onclick = function () { startEdit(b); };
+        var hb = el.querySelector('[data-a="hide"]');
+        if (hb) hb.onclick = function () { toggleHide(b); };
+        el.querySelector('[data-a="del"]').onclick = function () { removeBook(b); };
+        $("list").appendChild(el);
+      });
+    }).catch(function (e) {
+      if (e.status === 401) return showLogin("انتهت صلاحية المفتاح. ادخلي بمفتاح جديد.");
+      $("list").innerHTML = '<div class="status err">ما قدرت أجيب الكتب: ' + S.esc(e.message) + '</div>';
+    });
+  }
+
+  function toggleHide(b) {
+    if (busy) return; busy = true;
+    status("book-status", "busy", "جاري الحفظ…");
+    updateData(function (data) {
+      (data.books || []).forEach(function (x) { if (x.id === b.id) { if (x.hidden) delete x.hidden; else x.hidden = true; } });
+    }, (b.hidden ? "إظهار كتاب: " : "إخفاء كتاب: ") + b.title).then(function () {
+      status("book-status", "ok", b.hidden ? "رجع الكتاب للموقع ✓" : "انخفى الكتاب من الموقع ✓ تقدرين ترجعينه بأي وقت.");
+      return refresh();
+    }).catch(function (e) { status("book-status", "err", "ما تم: " + S.esc(e.message)); })
+      .then(function () { busy = false; });
+  }
+
+  function removeBook(b) {
+    if (busy) return;
+    if (!confirm("متأكدة تبين تحذفين «" + b.title + "» نهائياً؟")) return;
+    busy = true; status("book-status", "busy", "جاري الحذف…");
+    var sha = shaOf(b.pdf);
+    var delFile = sha ? gh(base + "/contents/" + encPath(R.folder + "/" + S.fileOf(b.pdf)), { method: "DELETE", body: { message: "حذف كتاب: " + b.title, sha: sha, branch: R.branch } }) : Promise.resolve();
+    delFile.then(function () {
+      return updateData(function (data) {
+        data.books = (data.books || []).filter(function (x) { return x.id !== b.id && S.fileOf(x.pdf) !== S.fileOf(b.pdf); });
+      }, "حذف كتاب: " + b.title);
+    }).then(function () {
+      status("book-status", "ok", "انحذف الكتاب ✓");
+      if (editing && editing.id === b.id) resetForm();
+      return refresh();
+    }).catch(function (e) { status("book-status", "err", "ما انحذف: " + S.esc(e.message)); })
+      .then(function () { busy = false; });
+  }
+
+  $("save-author").onclick = function () {
+    if (busy) return; busy = true;
+    status("author-status", "busy", "جاري الحفظ…");
+    var a = { name: $("a-name").value.trim(), bio: $("a-bio").value.trim(), instagram: $("a-ig").value.trim() };
+    updateData(function (data) { data.author = a; }, "تعديل معلومات الكاتبة").then(function () {
+      S.setAuthor(a); preview();
+      status("author-status", "ok", "تم الحفظ ✓");
+    }).catch(function (e) { status("author-status", "err", "ما تم الحفظ: " + S.esc(e.message)); })
+      .then(function () { busy = false; });
+  };
+
+  function showDash() {
+    $("login").hidden = true; $("dash").hidden = false; $("logout").hidden = false;
+    resetForm(); refresh();
+  }
+
+  if (token) {
+    $("dash").hidden = false;
+    tryLogin(token).catch(function () { showLogin("ادخلي بالمفتاح مرة ثانية."); });
+  } else showLogin();
+})();
+</script>
+</body>
+</html>

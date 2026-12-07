@@ -74,14 +74,18 @@
   </div>
 </footer>
 
-<script src="assets/books.js"></script>
 <script src="assets/app.js"></script>
 <script>
 (function () {
-  var A = window.AUTHOR || {}, S = window.Site;
+  var S = window.Site;
   var shelf = document.getElementById("shelf");
   shelf.innerHTML = '<p class="note">جاري تحميل الكتب…</p>';
-  S.loadBooks().then(function (books) {
+  S.loadData().then(function (d) {
+    var books = d.books, A = d.author || {};
+    document.getElementById("author-name").textContent = "أنا " + (A.name || "");
+    document.getElementById("author-bio").textContent = A.bio || "";
+    var ig = document.getElementById("author-ig");
+    if (A.instagram) ig.href = A.instagram; else ig.style.display = "none";
     if (!books.length) {
       shelf.innerHTML = '<p class="note" style="font-size:17px">الكتب جاية قريباً 🤍</p>';
       document.getElementById("hero-art").innerHTML = "";
@@ -94,10 +98,6 @@
     document.getElementById("hero-art").innerHTML = '<a href="book.html?id=' + encodeURIComponent(books[0].id) + '" style="position:relative">' + S.coverHTML(books[0]) + '</a>';
     document.getElementById("hero-read").href = "read.html?id=" + encodeURIComponent(books[0].id);
   });
-  document.getElementById("author-name").textContent = "أنا " + (A.name || "");
-  document.getElementById("author-bio").textContent = A.bio || "";
-  var ig = document.getElementById("author-ig");
-  if (A.instagram) ig.href = A.instagram; else ig.remove();
 })();
 </script>
 </body>

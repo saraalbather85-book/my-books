@@ -32,12 +32,12 @@
   </div>
 </footer>
 
-<script src="assets/books.js"></script>
 <script src="assets/app.js"></script>
 <script>
 (function () {
   var S = window.Site, main = document.getElementById("main");
-  S.findBook(S.param("id")).then(function (b) {
+  var author = {};
+  S.loadData().then(function (d) { author = d.author || {}; return S.findBook(S.param("id")); }).then(function (b) {
   if (!b) { main.innerHTML = '<div class="msg"><h2>ما لقينا هالكتاب</h2><a href="./">رجوع للرئيسية</a></div>'; return; }
   document.title = b.title + " — رَفّ";
   var saved = null;
@@ -50,7 +50,7 @@
       '<div class="book-info">' +
         (b.category ? '<span class="pill">' + S.esc(b.category) + '</span>' : "") +
         '<h1>' + S.esc(b.title) + '</h1>' +
-        '<p class="note" style="font-size:18px;margin:0">بقلم <a href="./#about"><b>' + S.esc((window.AUTHOR || {}).name || "") + '</b></a></p>' +
+        '<p class="note" style="font-size:18px;margin:0">بقلم <a href="./#about"><b>' + S.esc(author.name || "") + '</b></a></p>' +
         (b.description ? '<p class="desc">' + S.esc(b.description) + '</p>' : "") +
         '<div class="facts">' +
           (b.pages ? '<div class="fact"><small>عدد الصفحات</small><b>' + S.arabicNum(b.pages) + ' صفحة</b></div>' : "") +
