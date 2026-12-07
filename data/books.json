@@ -6,6 +6,17 @@
   },
   "books": [
     {
+      "id": "book-1796648941265",
+      "pdf": "books/book-1796648941265.pdf",
+      "title": "4eeb136f56d055b518465a444ff65180",
+      "subtitle": "كتاب",
+      "tag": "احياء",
+      "category": "علوم",
+      "description": "كتاب تعليمي",
+      "cover": "rose-bloom",
+      "pages": 100
+    },
+    {
       "id": "nabd-omnia",
       "title": "نبض أمنية",
       "subtitle": "رحلتي مع الحقن المجهري،\nقصة وخطوات عملية",
