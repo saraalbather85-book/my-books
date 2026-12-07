@@ -54,11 +54,12 @@
 <script>
 (function () {
   var S = window.Site;
-  var b = S.findBook(S.param("id")) || (window.BOOKS || [])[0];
   var $ = function (id) { return document.getElementById(id); };
   var loading = $("loading");
 
   function fail(html) { loading.innerHTML = html; }
+  S.findBook(S.param("id")).then(start);
+  function start(b) {
   if (!b) { fail('<h2>ما لقينا هالكتاب</h2><a href="./">رجوع للرئيسية</a>'); return; }
 
   document.title = b.title + " — قراءة";
@@ -147,6 +148,7 @@
   }).catch(function () {
     fail('<h2>الكتاب بيكون متوفر قريباً</h2>نجهز هالكتاب للقراءة، ارجعي لنا بعد شوي 🤍<br><br><a class="btn btn-primary" href="./">تصفحي الموقع</a>');
   });
+  }
 })();
 </script>
 </body>

@@ -37,7 +37,7 @@
 <script>
 (function () {
   var S = window.Site, main = document.getElementById("main");
-  var b = S.findBook(S.param("id")) || (window.BOOKS || [])[0];
+  S.findBook(S.param("id")).then(function (b) {
   if (!b) { main.innerHTML = '<div class="msg"><h2>ما لقينا هالكتاب</h2><a href="./">رجوع للرئيسية</a></div>'; return; }
   document.title = b.title + " — رَفّ";
   var saved = null;
@@ -51,7 +51,7 @@
         (b.category ? '<span class="pill">' + S.esc(b.category) + '</span>' : "") +
         '<h1>' + S.esc(b.title) + '</h1>' +
         '<p class="note" style="font-size:18px;margin:0">بقلم <a href="./#about"><b>' + S.esc((window.AUTHOR || {}).name || "") + '</b></a></p>' +
-        '<p class="desc">' + S.esc(b.description || "") + '</p>' +
+        (b.description ? '<p class="desc">' + S.esc(b.description) + '</p>' : "") +
         '<div class="facts">' +
           (b.pages ? '<div class="fact"><small>عدد الصفحات</small><b>' + S.arabicNum(b.pages) + ' صفحة</b></div>' : "") +
           '<div class="fact"><small>اللغة</small><b>العربية</b></div>' +
@@ -63,6 +63,7 @@
         '<span class="note">تقرئينه من المتصفح مباشرة، والموقع يحفظ لج وين وقفتي.</span>' +
       '</div>' +
     '</section>';
+  });
 })();
 </script>
 </body>
